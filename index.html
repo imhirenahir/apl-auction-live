@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APL Live Auction — Spectator Screen</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-panel: #1e293b;
+            --accent-gold: #eab308;
+            --accent-blue: #3b82f6;
+            --text-white: #ffffff;
+            --text-grey: #94a3b8;
+            --danger: #ef4444;
+            --success: #22c55e;
+        }
+        * { box-sizing: border-box; outline: none; }
+        body {
+            margin: 0;
+            font-family: 'Rajdhani', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-white);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .app-header {
+            background: #1e293b;
+            border-bottom: 1px solid rgba(234, 179, 8, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 18px;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            flex-wrap: wrap;
+        }
+        .header-left, .header-right { display: flex; align-items: center; gap: 10px; }
+        .header-center { flex: 1; text-align: center; min-width: 180px; }
+        .header-title {
+            font-family: 'Teko', sans-serif;
+            font-size: clamp(22px, 2.2vw, 30px);
+            font-weight: 600;
+            line-height: 1;
+            letter-spacing: 0.7px;
+            text-transform: uppercase;
+        }
+        .tour-name { color: var(--accent-gold); }
+        .org-name { color: #f8fafc; }
+        .live-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 4px 11px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            border: 1px solid #475569;
+            background: rgba(15, 23, 42, 0.85);
+            color: #94a3b8;
+            white-space: nowrap;
+        }
+        .live-pill.connected {
+            border-color: rgba(248, 113, 113, 0.7);
+            background: rgba(239, 68, 68, 0.16);
+            color: #fecaca;
+        }
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #64748b;
+        }
+        .live-pill.connected .live-dot {
+            background: #ef4444;
+            box-shadow: 0 0 8px #ef4444;
+            animation: pulseDot 1.4s infinite ease-in-out;
+        }
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.8); }
+        }
+        .mode-switcher {
+            display: inline-flex;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 7px;
+            overflow: hidden;
+        }
+        .mode-btn {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 12.5px;
+            font-weight: 700;
+            padding: 5px 10px;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+        .mode-btn.active {
+            background: var(--accent-gold);
+            color: #020617;
+        }
+        .timer-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid #334155;
+            padding: 4px 10px;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: 800;
+            color: #e2e8f0;
+            font-variant-numeric: tabular-nums;
+        }
+        .progress-track {
+            position: absolute;
+            left: 0; right: 0; bottom: 0;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #eab308, #22c55e);
+            transition: width 0.3s ease;
+        }
+
+        .main-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 38% 62%;
+            gap: 14px;
+            padding: 14px 18px;
+            min-height: 0;
+        }
+        body.board-mode .main-grid {
+            grid-template-columns: 1fr;
+        }
+        body.board-mode #player-panel,
+        body.board-mode #arena-bid-card {
+            display: none !important;
+        }
+
+        .player-card {
+            background: var(--bg-panel);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+            min-height: 440px;
+        }
+        .card-photo-wrap {
+            position: relative;
+            flex: 1;
+            min-height: 280px;
+            background: radial-gradient(circle at 50% 42%, #1e293b 0%, #0f172a 65%, #020617 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .card-photo-wrap img {
+            width: 100%;
+            height: 100%;
+            max-height: 60vh;
+            object-fit: contain;
+        }
+        .reg-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            z-index: 4;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid var(--accent-gold);
+            color: #fde047;
+            font-weight: 800;
+            font-size: 13px;
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+        .card-details {
+            padding: 14px 18px;
+            border-top: 4px solid var(--accent-gold);
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .player-hero {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .player-name {
+            margin: 0;
+            font-family: 'Teko', sans-serif;
+            font-size: clamp(32px, 3vw, 48px);
+            line-height: 0.95;
+            color: #ffffff;
+        }
+        .player-village { color: #fde047; font-weight: 500; }
+        .queue-pill {
+            font-size: 14px;
+            font-weight: 700;
+            color: #e2e8f0;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid #64748b;
+            padding: 2px 9px;
+            border-radius: 5px;
+            white-space: nowrap;
+        }
+        .icon-badge-gold {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: #020617;
+            background: linear-gradient(135deg, #fde047, #eab308);
+            padding: 2px 8px;
+            border-radius: 5px;
+        }
+        .meta-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .cat-pill {
+            background: rgba(59, 130, 246, 0.18);
+            border: 1px solid rgba(96, 165, 250, 0.55);
+            color: #93c5fd;
+            padding: 3px 11px;
+            border-radius: 16px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+        .skill-pill {
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid #334155;
+            color: #cbd5e1;
+            padding: 3px 10px;
+            border-radius: 16px;
+            font-size: 13.5px;
+            font-weight: 600;
+        }
+
+        .right-panel {
+            background: rgba(30, 41, 59, 0.45);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+        .live-bid-card {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border: 2px solid var(--accent-gold);
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 12px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .bid-label-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 2px;
+        }
+        .bid-label { font-size: 13px; color: var(--text-grey); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+        .next-pill {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #4ade80;
+            background: rgba(34, 197, 94, 0.16);
+            border: 1px solid rgba(34, 197, 94, 0.55);
+            padding: 1px 8px;
+            border-radius: 10px;
+        }
+        .bid-value {
+            font-family: 'Teko', sans-serif;
+            font-size: clamp(50px, 5vw, 76px);
+            line-height: 0.88;
+            color: var(--accent-gold);
+        }
+        .leading-team {
+            display: inline-block;
+            margin-top: 4px;
+            font-size: 18px;
+            font-weight: 700;
+            color: #94a3b8;
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid #334155;
+            padding: 3px 12px;
+            border-radius: 6px;
+        }
+        .leading-team.has-leader {
+            font-family: 'Teko', sans-serif;
+            font-size: 26px;
+            line-height: 1;
+            color: #4ade80;
+            background: rgba(34, 197, 94, 0.15);
+            border-color: #22c55e;
+            padding: 4px 14px 2px 14px;
+            text-transform: uppercase;
+        }
+
+        /* BOARD SINGLE-LINE STRIP */
+        .board-live-strip {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border: 2px solid var(--accent-gold);
+            border-radius: 10px;
+            padding: 8px 14px;
+            margin-bottom: 10px;
+            flex-shrink: 0;
+        }
+        body.board-mode .board-live-strip { display: flex; }
+        .bls-left { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+        .bls-reg { background: #0f172a; border: 1px solid #475569; color: #cbd5e1; font-size: 12.5px; font-weight: 800; padding: 2px 7px; border-radius: 5px; }
+        .bls-name { font-family: 'Teko', sans-serif; font-size: clamp(24px, 2.2vw, 32px); line-height: 1; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .bls-village { color: #fde047; }
+        .bls-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+        .bls-bid { font-family: 'Teko', sans-serif; font-size: clamp(28px, 2.5vw, 38px); line-height: 1; color: var(--accent-gold); }
+        .bls-bidder { font-size: 15px; font-weight: 700; color: #94a3b8; background: #0f172a; border: 1px solid #334155; padding: 3px 10px; border-radius: 6px; }
+        .bls-bidder.has-leader { font-family: 'Teko', sans-serif; font-size: 22px; line-height: 1; color: #4ade80; background: rgba(34, 197, 94, 0.16); border-color: #22c55e; padding: 4px 12px 2px 12px; text-transform: uppercase; }
+
+        /* TEAM ROSTER BOXES */
+        .teams-grid {
+            flex: 1;
+            display: grid;
+            gap: 8px;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            align-content: start;
+        }
+        .teams-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .teams-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .teams-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+        .team-box {
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
+            border: 1px solid #334155;
+            border-radius: 9px;
+            padding: 8px 9px;
+            display: flex;
+            flex-direction: column;
+            min-height: 120px;
+            max-height: 260px;
+        }
+        body.board-mode .team-box { max-height: 330px; }
+        .team-box.winning {
+            border-color: var(--accent-gold);
+            box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.45), 0 6px 18px rgba(234, 179, 8, 0.2);
+            background: linear-gradient(180deg, rgba(66, 52, 17, 0.45) 0%, rgba(15, 23, 42, 0.98) 100%);
+        }
+        .team-head {
+            border-bottom: 1px solid rgba(51, 65, 85, 0.8);
+            padding-bottom: 5px;
+            margin-bottom: 6px;
+        }
+        .team-title-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+        .team-name { font-family: 'Teko', sans-serif; font-size: 20px; line-height: 1; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .team-box.winning .team-name { color: #fde047; }
+        .leading-chip { background: var(--accent-gold); color: #020617; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; text-transform: uppercase; }
+        .team-stats { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-top: 2px; }
+        .team-rem { color: #4ade80; }
+        .team-sq { color: #94a3b8; }
+        .team-roster {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .roster-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(51, 65, 85, 0.5);
+            border-radius: 5px;
+            padding: 2px 6px;
+            font-size: 12.5px;
+        }
+        .roster-row.is-icon {
+            background: rgba(234, 179, 8, 0.1);
+            border-color: rgba(234, 179, 8, 0.45);
+        }
+        .r-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #e2e8f0; font-weight: 600; flex: 1; }
+        .roster-row.is-icon .r-name { color: #fef08a; font-weight: 700; }
+        .r-price { color: #facc15; font-weight: 800; font-size: 12px; white-space: nowrap; }
+        .r-price.icon-tag { background: linear-gradient(135deg, #fde047, #eab308); color: #020617; font-size: 10px; padding: 0 5px; border-radius: 3px; }
+        .roster-empty { color: #64748b; font-size: 12px; font-style: italic; text-align: center; margin: auto 0; }
+
+        .ticker-bar {
+            margin-top: 10px;
+            padding: 7px 12px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid #334155;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            font-size: 14px;
+            font-weight: 700;
+            color: #cbd5e1;
+        }
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 40px 20px;
+            color: #94a3b8;
+            text-align: center;
+        }
+        .setup-prompt-card {
+            max-width: 520px;
+            margin: 50px auto;
+            background: var(--bg-panel);
+            border: 1px solid var(--accent-gold);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: left;
+        }
+        .setup-prompt-card input {
+            width: 100%;
+            padding: 10px 12px;
+            background: #0f172a;
+            border: 1px solid #475569;
+            border-radius: 6px;
+            color: white;
+            font-family: inherit;
+            font-size: 14px;
+            margin-top: 5px;
+            margin-bottom: 12px;
+        }
+        .sold-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.86);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .sold-modal-card {
+            background: #1e293b;
+            border: 3px solid var(--accent-gold);
+            border-radius: 16px;
+            padding: 30px 38px;
+            text-align: center;
+            max-width: 560px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+        }
+        .sold-title {
+            font-family: 'Teko', sans-serif;
+            font-size: clamp(52px, 8vw, 76px);
+            line-height: 0.9;
+            color: var(--accent-gold);
+            margin-bottom: 8px;
+        }
+        .sold-details { font-size: clamp(20px, 3vw, 28px); font-weight: 700; color: #ffffff; }
+
+        @media (max-width: 1024px) {
+            .main-grid { grid-template-columns: 1fr; }
+            .teams-grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .teams-grid.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 560px) {
+            .teams-grid, .teams-grid.cols-4, .teams-grid.cols-3, .teams-grid.cols-2 {
+                grid-template-columns: 1fr;
+            }
+            .app-header { padding: 8px 12px; }
+            .main-grid { padding: 10px 12px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-left">
+            <span class="live-pill" id="live-pill"><span class="live-dot"></span> <span id="live-pill-text">CONNECTING...</span></span>
+            <div class="mode-switcher" title="Switch display view on this device">
+                <button type="button" class="mode-btn active" id="btn-mode-auto" onclick="setViewerMode('auto')">Auto</button>
+                <button type="button" class="mode-btn" id="btn-mode-arena" onclick="setViewerMode('arena')">Arena</button>
+                <button type="button" class="mode-btn" id="btn-mode-board" onclick="setViewerMode('board')">12 Teams</button>
+            </div>
+        </div>
+        <div class="header-center">
+            <div class="header-title">
+                <span class="tour-name" id="hdr-tour" style="display:none;"></span>
+                <span id="hdr-sep" style="display:none;"> &bull; </span>
+                <span class="org-name" id="hdr-org">APL LIVE AUCTION</span>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="timer-pill"><i class="fa-solid fa-stopwatch" style="color:var(--accent-gold);"></i> <span id="hdr-timer">00:00:00</span></div>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="hdr-progress"></div></div>
+    </header>
+
+    <div id="setup-fallback" style="display:none; padding:16px;">
+        <div class="setup-prompt-card">
+            <h2 style="margin:0 0 8px 0; font-family:'Teko',sans-serif; font-size:32px; color:var(--accent-gold);">JOIN LIVE AUCTION STREAM</h2>
+            <p style="font-size:14px; color:#cbd5e1; margin:0 0 14px 0;">Ask the auctioneer for the 1-click link, or enter the Firebase Database URL and Room Code below:</p>
+            <label style="font-size:13px; font-weight:700; color:#94a3b8;">Firebase Realtime Database URL</label>
+            <input type="text" id="manual-db-url" placeholder="https://your-project-default-rtdb.firebasedatabase.app">
+            <label style="font-size:13px; font-weight:700; color:#94a3b8;">Room Code</label>
+            <input type="text" id="manual-room-code" placeholder="apl-2026" value="apl-2026">
+            <button type="button" onclick="connectFromManualForm()" style="width:100%; padding:11px; background:linear-gradient(135deg,#22c55e,#16a34a); border:none; border-radius:7px; color:white; font-family:'Rajdhani',sans-serif; font-weight:800; font-size:16px; cursor:pointer;">WATCH LIVE</button>
+        </div>
+    </div>
+
+    <main class="main-grid" id="main-grid">
+        <section class="player-card" id="player-panel">
+            <div class="empty-state">
+                <i class="fa-solid fa-satellite-dish" style="font-size:48px; color:var(--accent-gold);"></i>
+                <h2 style="margin:0;">WAITING FOR AUCTION BROADCAST...</h2>
+            </div>
+        </section>
+
+        <section class="right-panel">
+            <div class="board-live-strip" id="board-live-strip">
+                <div class="bls-left">
+                    <span class="bls-reg" id="bls-reg">#--</span>
+                    <span class="bls-name" id="bls-name">Waiting for player...</span>
+                </div>
+                <div class="bls-right">
+                    <span class="bls-bid" id="bls-bid">0</span>
+                    <span class="bls-bidder" id="bls-bidder">Bidding Open</span>
+                </div>
+            </div>
+
+            <div class="live-bid-card" id="arena-bid-card">
+                <div class="bid-label-row">
+                    <span class="bid-label">Current Bid</span>
+                    <span class="next-pill">Next: <span id="next-inc">+0</span></span>
+                </div>
+                <div class="bid-value" id="bid-value">0</div>
+                <div class="leading-team" id="leading-team">Bidding Open</div>
+            </div>
+
+            <div class="teams-grid cols-4" id="teams-grid"></div>
+
+            <div class="ticker-bar">
+                <span>Total: <strong id="st-total">0</strong></span>
+                <span style="color:#4ade80;">Sold: <strong id="st-sold">0</strong></span>
+                <span style="color:#f87171;">Unsold: <strong id="st-unsold">0</strong></span>
+                <span style="color:#fbbf24;">Skipped: <strong id="st-skipped">0</strong></span>
+                <span style="color:#60a5fa;">Remaining: <strong id="st-rem">0</strong></span>
+            </div>
+        </section>
+    </main>
+
+    <div class="sold-overlay" id="sold-overlay">
+        <div class="sold-modal-card">
+            <div class="sold-title" id="sold-title">SOLD!</div>
+            <div class="sold-details" id="sold-details"></div>
+        </div>
+    </div>
+
+    <script>
+        // Optional defaults if hosting without ?db= query parameter
+        const DEFAULT_CLOUD_CONFIG = {
+            databaseURL: '',
+            roomCode: 'apl-2026'
+        };
+
+        let dbUrl = '';
+        let roomCode = '';
+        let viewerModePref = 'auto'; // 'auto' | 'arena' | 'board'
+        let currentState = null;
+        let currentPhotoSig = '';
+        let currentPhotoDataUrl = '';
+        let eventSource = null;
+        let pollTimer = null;
+        let lastCardRenderKey = '';
+        let lastTeamsRenderKey = '';
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatDuration(sec) {
+            const s = Math.max(0, Math.floor(sec || 0));
+            const h = String(Math.floor(s / 3600)).padStart(2, '0');
+            const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+            const rem = String(s % 60).padStart(2, '0');
+            return `${h}:${m}:${rem}`;
+        }
+
+        function setLiveBadge(connected, label) {
+            const pill = document.getElementById('live-pill');
+            const text = document.getElementById('live-pill-text');
+            if (pill) pill.classList.toggle('connected', !!connected);
+            if (text) text.textContent = label || (connected ? 'LIVE' : 'OFFLINE');
+        }
+
+        function setViewerMode(mode) {
+            viewerModePref = mode;
+            ['auto', 'arena', 'board'].forEach(m => {
+                const btn = document.getElementById('btn-mode-' + m);
+                if (btn) btn.classList.toggle('active', m === mode);
+            });
+            applyBoardModeClass();
+        }
+
+        function applyBoardModeClass() {
+            const effectiveBoard = viewerModePref === 'board' ||
+                (viewerModePref === 'auto' && currentState && currentState.boardMode === 'board');
+            document.body.classList.toggle('board-mode', !!effectiveBoard);
+        }
+
+        async function fetchActivePlayerPhoto(photoSig) {
+            if (!dbUrl || !roomCode || !photoSig) {
+                currentPhotoSig = '';
+                currentPhotoDataUrl = '';
+                return;
+            }
+            if (currentPhotoSig === photoSig && currentPhotoDataUrl) return;
+            currentPhotoSig = photoSig;
+            try {
+                const res = await fetch(`${dbUrl}/auctions/${encodeURIComponent(roomCode)}/photo.json`);
+                if (!res.ok) return;
+                const photoObj = await res.json();
+                if (photoObj && photoObj.photoSig === photoSig) {
+                    currentPhotoDataUrl = photoObj.dataUrl || '';
+                    const imgEl = document.getElementById('spectator-player-img');
+                    if (imgEl && currentPhotoDataUrl) {
+                        imgEl.src = currentPhotoDataUrl;
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function renderState(state) {
+            if (!state || typeof state !== 'object') return;
+            currentState = state;
+
+            if (state.live === false) {
+                setLiveBadge(false, 'STREAM PAUSED');
+            } else {
+                setLiveBadge(true, 'LIVE');
+            }
+
+            const hTour = document.getElementById('hdr-tour');
+            const hSep = document.getElementById('hdr-sep');
+            const hOrg = document.getElementById('hdr-org');
+            const tour = (state.tournamentName || '').trim();
+            const org = (state.organizerName || '').trim() || 'APL LIVE AUCTION';
+            if (hTour && hSep) {
+                if (tour) { hTour.textContent = tour; hTour.style.display = 'inline'; hSep.style.display = 'inline'; }
+                else { hTour.textContent = ''; hTour.style.display = 'none'; hSep.style.display = 'none'; }
+            }
+            if (hOrg) hOrg.textContent = org;
+
+            const st = state.stats || {};
+            const total = Number(st.total || 0);
+            const sold = Number(st.sold || 0);
+            document.getElementById('st-total').textContent = String(total);
+            document.getElementById('st-sold').textContent = String(sold);
+            document.getElementById('st-unsold').textContent = String(Number(st.unsold || 0));
+            document.getElementById('st-skipped').textContent = String(Number(st.skipped || 0));
+            document.getElementById('st-rem').textContent = String(Number(st.remaining || 0));
+            const pct = total > 0 ? Math.min(100, Math.round((sold / total) * 100)) : 0;
+            document.getElementById('hdr-progress').style.width = `${pct}%`;
+
+            applyBoardModeClass();
+
+            if (state.photoSig && state.photoSig !== currentPhotoSig) {
+                currentPhotoDataUrl = '';
+                fetchActivePlayerPhoto(state.photoSig);
+            } else if (!state.photoSig) {
+                currentPhotoSig = '';
+                currentPhotoDataUrl = '';
+            }
+
+            // Player Card
+            const panel = document.getElementById('player-panel');
+            const p = state.currentPlayer;
+            if (!p || !state.activeQueueLen) {
+                const emptyKey = `EMPTY|${total}`;
+                if (lastCardRenderKey !== emptyKey) {
+                    lastCardRenderKey = emptyKey;
+                    panel.innerHTML = `<div class="empty-state"><i class="fa-solid fa-box-open" style="font-size:48px; color:var(--accent-gold);"></i><h2 style="margin:0;">${total === 0 ? 'WAITING FOR AUCTION START' : 'NO PLAYERS IN POOL'}</h2></div>`;
+                }
+            } else {
+                const cardKey = `${p.id}|${p.name}|${p.village}|${p.cat}|${p.bat}|${p.bowl}|${p.wk}|${p.isIcon ? 1 : 0}|${state.queueIndex}|${state.activeQueueLen}`;
+                const photoSrc = currentPhotoDataUrl || 'https://placehold.co/600x600?text=Live+Player';
+                if (lastCardRenderKey !== cardKey) {
+                    lastCardRenderKey = cardKey;
+                    const wkTag = String(p.wk || '').trim().toLowerCase() === 'yes' && !/\(wk\)/i.test(p.cat || '') ? `${escapeHtml(p.cat || 'Player')} (WK)` : escapeHtml(p.cat || 'Player');
+                    panel.innerHTML = `
+                        <div class="card-photo-wrap">
+                            <div class="reg-badge">REG NO #${p.id}</div>
+                            <img id="spectator-player-img" src="${photoSrc}" style="transform: rotate(${Number(p.rotation || 0)}deg);" onerror="this.src='https://placehold.co/600x600?text=No+Image'">
+                        </div>
+                        <div class="card-details">
+                            <div class="player-hero">
+                                <h1 class="player-name">${escapeHtml(p.name || '')}${p.village ? ` <span class="player-village">- ${escapeHtml(p.village)}</span>` : ''}</h1>
+                                <div style="display:flex; align-items:center; gap:6px;">
+                                    ${p.isIcon ? '<span class="icon-badge-gold"><i class="fa-solid fa-crown"></i> ICON</span>' : ''}
+                                    <span class="queue-pill">${Number(state.queueIndex || 0) + 1} / ${state.activeQueueLen}</span>
+                                </div>
+                            </div>
+                            <div class="meta-row">
+                                <span class="cat-pill">${wkTag}</span>
+                                <span class="skill-pill"><i class="fa-solid fa-baseball-bat-ball"></i> ${escapeHtml(p.bat || '-')}</span>
+                                <span class="skill-pill"><i class="fa-solid fa-bowling-ball"></i> ${escapeHtml(p.bowl || '-')}</span>
+                            </div>
+                        </div>`;
+                } else {
+                    const imgEl = document.getElementById('spectator-player-img');
+                    if (imgEl) {
+                        if (currentPhotoDataUrl && imgEl.src !== currentPhotoDataUrl) imgEl.src = currentPhotoDataUrl;
+                        imgEl.style.transform = `rotate(${Number(p.rotation || 0)}deg)`;
+                    }
+                }
+            }
+
+            // Live Bid & Single-line Board Strip
+            const bidAmt = Number(state.currentBidAmount || 0);
+            const teams = Array.isArray(state.teams) ? state.teams : [];
+            const winTeam = (state.leadingTeamId && bidAmt > 0) ? teams.find(t => t.id === state.leadingTeamId) : null;
+
+            document.getElementById('bid-value').textContent = String(bidAmt);
+            document.getElementById('next-inc').textContent = '+' + Number(state.nextIncrement || 0);
+            const leadEl = document.getElementById('leading-team');
+            if (winTeam) {
+                leadEl.innerHTML = `<i class="fa-solid fa-crown" style="font-size:0.8em;"></i> Winner: ${escapeHtml(winTeam.name)}`;
+                leadEl.classList.add('has-leader');
+            } else {
+                leadEl.textContent = 'Bidding Open';
+                leadEl.classList.remove('has-leader');
+            }
+
+            const blsReg = document.getElementById('bls-reg');
+            const blsName = document.getElementById('bls-name');
+            const blsBid = document.getElementById('bls-bid');
+            const blsBidder = document.getElementById('bls-bidder');
+            if (p && state.activeQueueLen) {
+                blsReg.textContent = `#${p.id}`;
+                blsName.innerHTML = `${escapeHtml(p.name || '')}${p.village ? ` <span class="bls-village">- ${escapeHtml(p.village)}</span>` : ''}`;
+            } else {
+                blsReg.textContent = '#--';
+                blsName.textContent = 'Waiting for player...';
+            }
+            blsBid.textContent = bidAmt > 0 ? `₹${bidAmt.toLocaleString()}` : '0';
+            if (winTeam) {
+                blsBidder.innerHTML = `<i class="fa-solid fa-crown" style="font-size:0.8em; margin-right:4px;"></i>${escapeHtml(winTeam.name)}`;
+                blsBidder.classList.add('has-leader');
+            } else {
+                blsBidder.textContent = 'Bidding Open';
+                blsBidder.classList.remove('has-leader');
+            }
+
+            // Teams Grid
+            const colsClass = teams.length <= 4 ? 'cols-2' : (teams.length <= 9 ? 'cols-3' : 'cols-4');
+            const tKey = `${colsClass}|${state.leadingTeamId}|${bidAmt > 0 ? 1 : 0}|` + teams.map(t => {
+                const sq = (Array.isArray(t.squad) ? t.squad : []).map(sp => `${sp.id}:${sp.name}:${sp.soldPrice}:${sp.isIcon ? 1 : 0}`).join(',');
+                return `${t.id}:${t.name}:${t.remBudget}:${t.squadCount}/${t.maxSquad}[${sq}]`;
+            }).join(';');
+            if (lastTeamsRenderKey !== tKey) {
+                lastTeamsRenderKey = tKey;
+                const grid = document.getElementById('teams-grid');
+                grid.className = `teams-grid ${colsClass}`;
+                grid.innerHTML = teams.map(t => {
+                    const isLead = winTeam && winTeam.id === t.id;
+                    const sq = Array.isArray(t.squad) ? t.squad : [];
+                    const rosterHtml = sq.length === 0
+                        ? '<div class="roster-empty">No signings yet</div>'
+                        : sq.map(sp => `<div class="roster-row${sp.isIcon ? ' is-icon' : ''}">
+                            <span class="r-name" title="${escapeHtml(sp.name)}">${escapeHtml(sp.name)}</span>
+                            ${sp.isIcon ? '<span class="r-price icon-tag">&#9733; ICON</span>' : `<span class="r-price">&#8377;${Number(sp.soldPrice || 0).toLocaleString()}</span>`}
+                        </div>`).join('');
+                    return `<div class="team-box${isLead ? ' winning' : ''}">
+                        <div class="team-head">
+                            <div class="team-title-row">
+                                <span class="team-name" title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</span>
+                                ${isLead ? '<span class="leading-chip">LEADING</span>' : ''}
+                            </div>
+                            <div class="team-stats">
+                                <span class="team-rem">Rem: &#8377;${Number(t.remBudget || 0).toLocaleString()}</span>
+                                <span class="team-sq">${Number(t.squadCount || 0)}/${Number(t.maxSquad || 0)}</span>
+                            </div>
+                        </div>
+                        <div class="team-roster">${rosterHtml}</div>
+                    </div>`;
+                }).join('');
+            }
+
+            // Sold Splash
+            const soldOverlay = document.getElementById('sold-overlay');
+            if (state.soldModal && state.soldModal.visible) {
+                document.getElementById('sold-title').textContent = state.soldModal.title || 'SOLD!';
+                document.getElementById('sold-details').textContent = state.soldModal.details || '';
+                soldOverlay.style.display = 'flex';
+            } else {
+                soldOverlay.style.display = 'none';
+            }
+        }
+
+        let sseHealthy = false;
+        async function fetchStateOnce() {
+            if (!dbUrl || !roomCode) return;
+            try {
+                const res = await fetch(`${dbUrl}/auctions/${encodeURIComponent(roomCode)}/state.json`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data) renderState(data);
+                }
+            } catch (e) {}
+        }
+
+        function startPollingFallback() {
+            if (pollTimer) return;
+            fetchStateOnce();
+            pollTimer = setInterval(fetchStateOnce, 3000);
+        }
+
+        function stopPollingFallback() {
+            if (pollTimer) {
+                clearInterval(pollTimer);
+                pollTimer = null;
+            }
+        }
+
+        function connectToFirebaseStream(url, room) {
+            dbUrl = String(url || '').trim().replace(/\/+$/, '');
+            roomCode = String(room || '').trim() || 'apl-2026';
+            if (!dbUrl) {
+                document.getElementById('setup-fallback').style.display = 'block';
+                document.getElementById('main-grid').style.display = 'none';
+                setLiveBadge(false, 'SETUP NEEDED');
+                return;
+            }
+            document.getElementById('setup-fallback').style.display = 'none';
+            document.getElementById('main-grid').style.display = 'grid';
+            setLiveBadge(false, 'CONNECTING...');
+
+            if (eventSource) { eventSource.close(); eventSource = null; }
+            stopPollingFallback();
+            if (typeof EventSource !== 'undefined') {
+                try {
+                    eventSource = new EventSource(`${dbUrl}/auctions/${encodeURIComponent(roomCode)}/state.json`);
+                    const handleRtdbEvent = (ev) => {
+                        sseHealthy = true;
+                        stopPollingFallback();
+                        try {
+                            const payload = JSON.parse(ev.data);
+                            if (payload && payload.path === '/' && payload.data) {
+                                renderState(payload.data);
+                            } else if (payload && payload.path && payload.path !== '/') {
+                                fetchStateOnce();
+                            }
+                        } catch (e) {}
+                    };
+                    eventSource.addEventListener('put', handleRtdbEvent);
+                    eventSource.addEventListener('patch', handleRtdbEvent);
+                    eventSource.onerror = () => {
+                        sseHealthy = false;
+                        setLiveBadge(false, 'POLLING...');
+                        startPollingFallback();
+                    };
+                    // Initial one-shot fetch in case SSE handshake takes a moment
+                    fetchStateOnce();
+                    return;
+                } catch (e) {}
+            }
+            startPollingFallback();
+        }
+
+        function connectFromManualForm() {
+            const url = document.getElementById('manual-db-url').value.trim();
+            const room = document.getElementById('manual-room-code').value.trim() || 'apl-2026';
+            if (!/^https?:\/\//i.test(url)) {
+                alert('Please enter a valid Firebase Database URL starting with https://');
+                return;
+            }
+            connectToFirebaseStream(url, room);
+        }
+
+        // Smooth local timer update
+        setInterval(() => {
+            if (!currentState) return;
+            const el = document.getElementById('hdr-timer');
+            if (!el) return;
+            if (currentState.timerStatus === 'running' && currentState.timerAnchorTs) {
+                const extra = Math.max(0, Math.floor((Date.now() - currentState.timerAnchorTs) / 1000));
+                el.textContent = formatDuration(Number(currentState.timerAccumulatedSeconds || 0) + extra);
+            } else if (currentState.timerDisplay) {
+                el.textContent = currentState.timerDisplay;
+            }
+        }, 1000);
+
+        (function bootstrap() {
+            const params = new URLSearchParams(window.location.search || '');
+            const qDb = params.get('db') || DEFAULT_CLOUD_CONFIG.databaseURL;
+            const qRoom = params.get('room') || DEFAULT_CLOUD_CONFIG.roomCode;
+            connectToFirebaseStream(qDb, qRoom);
+        })();
+    </script>
+</body>
+</html>
