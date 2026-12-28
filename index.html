@@ -85,6 +85,57 @@
             box-shadow: 0 0 8px #ef4444;
             animation: pulseDot 1.4s infinite ease-in-out;
         }
+        .live-pill.on-break {
+            border-color: rgba(251, 191, 36, 0.75);
+            background: rgba(245, 158, 11, 0.16);
+            color: #fde68a;
+        }
+        .live-pill.on-break .live-dot {
+            background: #f59e0b;
+            box-shadow: 0 0 8px #f59e0b;
+        }
+        body.break-mode .main-grid {
+            grid-template-columns: 1fr !important;
+        }
+        body.break-mode #player-panel,
+        body.break-mode #arena-bid-card,
+        body.break-mode #board-live-strip {
+            display: none !important;
+        }
+        .break-banner {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            text-align: center;
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(15, 23, 42, 0.96) 100%);
+            border: 2px solid #f59e0b;
+            border-radius: 12px;
+            padding: 14px 18px;
+            margin-bottom: 12px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        }
+        body.break-mode .break-banner {
+            display: flex;
+        }
+        .stream-expired-wrapper {
+            flex: 1;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+        }
+        .stream-expired-card {
+            max-width: 500px;
+            width: 100%;
+            background: var(--bg-panel);
+            border: 2px solid #475569;
+            border-radius: 14px;
+            padding: 28px 24px;
+            text-align: center;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+        }
         @keyframes pulseDot {
             0%, 100% { opacity: 1; transform: scale(1); }
             50% { opacity: 0.45; transform: scale(0.8); }
@@ -110,19 +161,6 @@
         .mode-btn.active {
             background: var(--accent-gold);
             color: #020617;
-        }
-        .timer-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: rgba(15, 23, 42, 0.85);
-            border: 1px solid #334155;
-            padding: 4px 10px;
-            border-radius: 7px;
-            font-size: 14px;
-            font-weight: 800;
-            color: #e2e8f0;
-            font-variant-numeric: tabular-nums;
         }
         .progress-track {
             position: absolute;
@@ -369,7 +407,15 @@
             flex-direction: column;
             min-height: 120px;
             max-height: 260px;
+            cursor: pointer;
+            transition: border-color 0.15s ease, transform 0.12s ease, background 0.15s ease;
+            -webkit-tap-highlight-color: transparent;
         }
+        .team-box:hover {
+            border-color: rgba(234, 179, 8, 0.75);
+            background: linear-gradient(180deg, rgba(30, 41, 59, 1) 0%, rgba(15, 23, 42, 1) 100%);
+        }
+        .team-box:active { transform: scale(0.99); }
         body.board-mode .team-box { max-height: 330px; }
         .team-box.winning {
             border-color: var(--accent-gold);
@@ -382,7 +428,11 @@
             margin-bottom: 6px;
         }
         .team-title-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+        .team-name-wrap { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; }
         .team-name { font-family: 'Teko', sans-serif; font-size: 20px; line-height: 1; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .team-box:hover .team-name { color: #fde047; text-decoration: underline; text-underline-offset: 2px; }
+        .team-info-hint { color: #64748b; font-size: 11px; flex-shrink: 0; transition: color 0.15s ease; }
+        .team-box:hover .team-info-hint { color: var(--accent-gold); }
         .team-box.winning .team-name { color: #fde047; }
         .leading-chip { background: var(--accent-gold); color: #020617; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; text-transform: uppercase; }
         .team-stats { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-top: 2px; }
@@ -490,6 +540,169 @@
             margin-bottom: 8px;
         }
         .sold-details { font-size: clamp(20px, 3vw, 28px); font-weight: 700; color: #ffffff; }
+
+        .team-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.82);
+            backdrop-filter: blur(4px);
+            z-index: 220;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+        }
+        .team-modal-card {
+            background: #1e293b;
+            border: 2px solid var(--accent-gold);
+            border-radius: 14px;
+            width: 100%;
+            max-width: 680px;
+            max-height: 88vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 22px 60px rgba(0, 0, 0, 0.78);
+            overflow: hidden;
+        }
+        .team-modal-header {
+            padding: 14px 16px;
+            background: rgba(15, 23, 42, 0.92);
+            border-bottom: 1px solid #334155;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+        .team-modal-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .team-modal-title {
+            margin: 0;
+            font-family: 'Teko', sans-serif;
+            font-size: clamp(26px, 4vw, 34px);
+            line-height: 1;
+            color: var(--accent-gold);
+            text-transform: uppercase;
+        }
+        .team-modal-sub {
+            margin-top: 3px;
+            font-size: 13.5px;
+            color: #cbd5e1;
+            font-weight: 600;
+        }
+        .team-modal-close {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid #475569;
+            color: #f8fafc;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            font-size: 18px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .team-modal-close:hover { background: rgba(239, 68, 68, 0.25); border-color: #ef4444; }
+        .team-modal-metrics {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+            padding: 10px 16px;
+            background: rgba(15, 23, 42, 0.55);
+            border-bottom: 1px solid #334155;
+        }
+        .tm-stat-box {
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 6px 8px;
+            text-align: center;
+        }
+        .tm-stat-lbl { font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: #94a3b8; letter-spacing: 0.5px; }
+        .tm-stat-val { font-size: 16px; font-weight: 800; color: #f8fafc; margin-top: 1px; font-variant-numeric: tabular-nums; }
+        .team-modal-cats {
+            padding: 8px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+            background: rgba(15, 23, 42, 0.35);
+        }
+        .tm-cat-chip {
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(59, 130, 246, 0.16);
+            border: 1px solid rgba(96, 165, 250, 0.45);
+            color: #bfdbfe;
+        }
+        .team-modal-body {
+            padding: 12px 16px 16px 16px;
+            overflow-y: auto;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .tm-player-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 11px;
+            border-radius: 9px;
+            background: rgba(15, 23, 42, 0.72);
+            border: 1px solid #334155;
+        }
+        .tm-player-row.is-icon {
+            background: rgba(234, 179, 8, 0.1);
+            border-color: rgba(234, 179, 8, 0.45);
+        }
+        .tm-player-main { min-width: 0; flex: 1; }
+        .tm-player-top { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+        .tm-reg-pill {
+            font-size: 11px;
+            font-weight: 800;
+            padding: 1px 6px;
+            border-radius: 4px;
+            background: rgba(148, 163, 184, 0.18);
+            color: #cbd5e1;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            flex-shrink: 0;
+        }
+        .tm-player-name { font-size: 16px; font-weight: 800; color: #f8fafc; line-height: 1.15; }
+        .tm-player-row.is-icon .tm-player-name { color: #fef08a; }
+        .tm-player-meta {
+            margin-top: 3px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            font-size: 12.5px;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+        .tm-village-tag { color: #fde047; font-weight: 700; }
+        .tm-player-price {
+            font-size: 16px;
+            font-weight: 800;
+            color: #facc15;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+            flex-shrink: 0;
+        }
+        .tm-player-price.icon-tag {
+            background: linear-gradient(135deg, #fde047, #eab308);
+            color: #020617;
+            font-size: 11.5px;
+            padding: 3px 8px;
+            border-radius: 5px;
+        }
+        @media (max-width: 520px) {
+            .team-modal-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .team-modal-card { max-height: 92vh; }
+        }
 
         @media (max-width: 1024px) and (orientation: portrait) {
             .main-grid {
@@ -637,9 +850,7 @@
                 <span class="org-name" id="hdr-org">APL LIVE AUCTION</span>
             </div>
         </div>
-        <div class="header-right">
-            <div class="timer-pill"><i class="fa-solid fa-stopwatch" style="color:var(--accent-gold);"></i> <span id="hdr-timer">00:00:00</span></div>
-        </div>
+        <div class="header-right"></div>
         <div class="progress-track"><div class="progress-fill" id="hdr-progress"></div></div>
     </header>
 
@@ -655,6 +866,21 @@
         </div>
     </div>
 
+    <div class="stream-expired-wrapper" id="stream-expired-card">
+        <div class="stream-expired-card">
+            <div style="width:58px; height:58px; border-radius:50%; background:rgba(239,68,68,0.14); border:1px solid rgba(248,113,113,0.55); display:inline-flex; align-items:center; justify-content:center; font-size:24px; color:#f87171; margin-bottom:12px;">
+                <i class="fa-solid fa-power-off"></i>
+            </div>
+            <h2 id="expired-title" style="margin:0 0 8px 0; font-family:'Teko',sans-serif; font-size:36px; line-height:1; color:var(--accent-gold);">BROADCAST OFFLINE</h2>
+            <p id="expired-desc" style="margin:0 0 18px 0; font-size:15px; color:#cbd5e1; line-height:1.45;">
+                The live auction broadcast has ended or the organizer went offline. No active bids are being streamed right now.
+            </p>
+            <button type="button" onclick="reconnectAudienceStream()" style="padding:10px 22px; background:linear-gradient(135deg,#eab308,#d97706); border:none; border-radius:7px; color:#020617; font-family:'Rajdhani',sans-serif; font-weight:800; font-size:15px; cursor:pointer; text-transform:uppercase; letter-spacing:0.5px;">
+                <i class="fa-solid fa-rotate-right"></i> Check Live Status
+            </button>
+        </div>
+    </div>
+
     <main class="main-grid" id="main-grid">
         <section class="player-card" id="player-panel">
             <div class="empty-state">
@@ -664,6 +890,13 @@
         </section>
 
         <section class="right-panel">
+            <div class="break-banner" id="break-banner">
+                <i class="fa-solid fa-mug-hot" style="font-size:26px; color:#fbbf24;"></i>
+                <div>
+                    <div style="font-family:'Teko',sans-serif; font-size:28px; line-height:1; color:#fde047;">AUCTION ON SHORT BREAK</div>
+                    <div style="font-size:14px; font-weight:600; color:#e2e8f0;">Refreshment break in progress &mdash; bidding will resume shortly.</div>
+                </div>
+            </div>
             <div class="board-live-strip" id="board-live-strip">
                 <div class="bls-left">
                     <span class="bls-reg" id="bls-reg">#--</span>
@@ -703,6 +936,24 @@
         </div>
     </div>
 
+    <div class="team-modal-overlay" id="team-detail-modal" onclick="if (event.target === this) closeTeamDetailModal()">
+        <div class="team-modal-card" role="dialog" aria-modal="true" aria-labelledby="tm-title">
+            <div class="team-modal-header">
+                <div style="min-width:0;">
+                    <div class="team-modal-title-row">
+                        <h2 class="team-modal-title" id="tm-title">Team Squad</h2>
+                        <span class="leading-chip" id="tm-leading-chip" style="display:none;">LEADING</span>
+                    </div>
+                    <div class="team-modal-sub" id="tm-sub"></div>
+                </div>
+                <button type="button" class="team-modal-close" onclick="closeTeamDetailModal()" aria-label="Close">&times;</button>
+            </div>
+            <div class="team-modal-metrics" id="tm-metrics"></div>
+            <div class="team-modal-cats" id="tm-cats" style="display:none;"></div>
+            <div class="team-modal-body" id="tm-body"></div>
+        </div>
+    </div>
+
     <script>
         // Optional defaults if hosting without ?db= query parameter
         const DEFAULT_CLOUD_CONFIG = {
@@ -710,6 +961,7 @@
             roomCode: 'apl-2026'
         };
 
+        const HEARTBEAT_TIMEOUT_MS = 90000; // 90 seconds (clears background throttling safely)
         let dbUrl = '';
         let roomCode = '';
         let viewerModePref = 'auto'; // 'auto' | 'arena' | 'board'
@@ -718,8 +970,14 @@
         let currentPhotoDataUrl = '';
         let eventSource = null;
         let pollTimer = null;
+        let heartbeatWatchTimer = null;
+        let lastSeenHeartbeatVal = 0;
+        let lastHeartbeatLocalMs = 0;
+        let serverOffsetMs = 0;
+        let isStreamExpired = false;
         let lastCardRenderKey = '';
         let lastTeamsRenderKey = '';
+        let selectedTeamModalId = null;
 
         function escapeHtml(str) {
             return String(str || '')
@@ -730,19 +988,99 @@
                 .replace(/'/g, '&#39;');
         }
 
-        function formatDuration(sec) {
-            const s = Math.max(0, Math.floor(sec || 0));
-            const h = String(Math.floor(s / 3600)).padStart(2, '0');
-            const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
-            const rem = String(s % 60).padStart(2, '0');
-            return `${h}:${m}:${rem}`;
-        }
-
-        function setLiveBadge(connected, label) {
+        function setLiveBadge(mode, label) {
             const pill = document.getElementById('live-pill');
             const text = document.getElementById('live-pill-text');
-            if (pill) pill.classList.toggle('connected', !!connected);
-            if (text) text.textContent = label || (connected ? 'LIVE' : 'OFFLINE');
+            if (pill) {
+                pill.classList.toggle('connected', mode === true || mode === 'live');
+                pill.classList.toggle('on-break', mode === 'break');
+            }
+            if (text) text.textContent = label || (mode === 'live' || mode === true ? 'LIVE' : (mode === 'break' ? 'ON BREAK' : 'OFFLINE'));
+        }
+
+        function recordHeartbeatSeen(hbTs) {
+            const num = Number(hbTs || 0);
+            if (!isNaN(num) && num > 0) {
+                if (num !== lastSeenHeartbeatVal || lastHeartbeatLocalMs === 0) {
+                    lastSeenHeartbeatVal = num;
+                    lastHeartbeatLocalMs = Date.now();
+                }
+            }
+        }
+
+        function isHeartbeatStale(state) {
+            if (!state || state.streamStatus === 'break') return false;
+            if (state.live === false || state.streamStatus === 'ended') return true;
+
+            const hb = Number(state.lastHeartbeatTs || 0);
+            if (lastHeartbeatLocalMs > 0 && lastSeenHeartbeatVal > 0) {
+                if ((Date.now() - lastHeartbeatLocalMs) > HEARTBEAT_TIMEOUT_MS) return true;
+            }
+            if (hb > 0) {
+                const approxServerNow = Date.now() + serverOffsetMs;
+                if ((approxServerNow - hb) > HEARTBEAT_TIMEOUT_MS) return true;
+            }
+            return false;
+        }
+
+        function expireAndStopStream(titleText, descText) {
+            isStreamExpired = true;
+            if (eventSource) { try { eventSource.close(); } catch (e) {} eventSource = null; }
+            stopPollingFallback();
+            if (heartbeatWatchTimer) { clearInterval(heartbeatWatchTimer); heartbeatWatchTimer = null; }
+
+            currentState = null;
+            currentPhotoSig = '';
+            currentPhotoDataUrl = '';
+            lastCardRenderKey = '';
+            lastTeamsRenderKey = '';
+            closeTeamDetailModal();
+            lastSeenHeartbeatVal = 0;
+            lastHeartbeatLocalMs = 0;
+
+            document.body.classList.remove('board-mode', 'break-mode');
+            setLiveBadge(false, 'OFFLINE');
+
+            const panel = document.getElementById('player-panel');
+            if (panel) panel.innerHTML = '';
+            const grid = document.getElementById('teams-grid');
+            if (grid) grid.innerHTML = '';
+            const soldOverlay = document.getElementById('sold-overlay');
+            if (soldOverlay) soldOverlay.style.display = 'none';
+            const mainGrid = document.getElementById('main-grid');
+            if (mainGrid) mainGrid.style.display = 'none';
+            const modeSw = document.querySelector('.mode-switcher');
+            if (modeSw) modeSw.style.display = 'none';
+            const prog = document.getElementById('hdr-progress');
+            if (prog) prog.style.width = '0%';
+
+            const titleEl = document.getElementById('expired-title');
+            const descEl = document.getElementById('expired-desc');
+            if (titleEl && titleText) titleEl.textContent = titleText;
+            if (descEl && descText) descEl.textContent = descText;
+            const expCard = document.getElementById('stream-expired-card');
+            if (expCard) expCard.style.display = 'flex';
+        }
+
+        function reconnectAudienceStream() {
+            if (!dbUrl) return;
+            connectToFirebaseStream(dbUrl, roomCode);
+        }
+
+        function formatAudienceTeamSquad(t, compact = true) {
+            const sqCount = Number(t.squadCount || 0);
+            const maxSq = Number(t.maxSquad || 0);
+            if (t.squadMode !== 'min') return `${sqCount}/${maxSq}`;
+            const minReq = Number(t.minRequired || maxSq || 0);
+            if (t.maxCap !== null && t.maxCap !== undefined && t.maxCap !== '') {
+                const cap = Number(t.maxCap);
+                return compact
+                    ? `${sqCount}/${cap}${t.minMet && !t.isFull ? ' ✓' : ''}`
+                    : `${sqCount} / ${cap} (Min ${minReq}${t.minMet ? ' ✓' : ''})`;
+            }
+            return compact
+                ? `${sqCount}/${minReq}+${t.minMet ? ' ✓' : ''}`
+                : `${sqCount} / Min ${minReq}${t.minMet ? ' ✓' : ''}`;
         }
 
         function setViewerMode(mode) {
@@ -783,13 +1121,38 @@
         }
 
         function renderState(state) {
-            if (!state || typeof state !== 'object') return;
-            currentState = state;
+            if (!state || typeof state !== 'object') {
+                expireAndStopStream('BROADCAST OFFLINE', 'No active auction broadcast found for this room.');
+                return;
+            }
+            if (state.live === false || state.streamStatus === 'ended') {
+                expireAndStopStream('BROADCAST ENDED', 'The organizer ended the live broadcast. Refresh or tap Check Live Status if a new session starts.');
+                return;
+            }
+            if (isHeartbeatStale(state)) {
+                expireAndStopStream('LIVE LINK EXPIRED', 'The auctioneer went offline for more than 90 seconds, so this live stream has stopped.');
+                return;
+            }
 
-            if (state.live === false) {
-                setLiveBadge(false, 'STREAM PAUSED');
+            isStreamExpired = false;
+            const expCard = document.getElementById('stream-expired-card');
+            if (expCard) expCard.style.display = 'none';
+            const mainGrid = document.getElementById('main-grid');
+            if (mainGrid) mainGrid.style.display = 'grid';
+            const modeSw = document.querySelector('.mode-switcher');
+            if (modeSw) modeSw.style.display = 'inline-flex';
+
+            currentState = state;
+            const isBreak = state.streamStatus === 'break';
+            document.body.classList.toggle('break-mode', isBreak);
+
+            if (isBreak) {
+                setLiveBadge('break', 'ON BREAK');
+                lastSeenHeartbeatVal = 0;
+                lastHeartbeatLocalMs = 0;
             } else {
-                setLiveBadge(true, 'LIVE');
+                recordHeartbeatSeen(state.lastHeartbeatTs);
+                setLiveBadge('live', 'LIVE');
             }
 
             const hTour = document.getElementById('hdr-tour');
@@ -870,13 +1233,17 @@
             // Live Bid & Single-line Board Strip
             const bidAmt = Number(state.currentBidAmount || 0);
             const teams = Array.isArray(state.teams) ? state.teams : [];
-            const winTeam = (state.leadingTeamId && bidAmt > 0) ? teams.find(t => t.id === state.leadingTeamId) : null;
+            const isLeaderPending = !!(state.bidLeaderPending && bidAmt > 0);
+            const winTeam = (!isLeaderPending && state.leadingTeamId && bidAmt > 0) ? teams.find(t => t.id === state.leadingTeamId) : null;
 
             document.getElementById('bid-value').textContent = String(bidAmt);
             document.getElementById('next-inc').textContent = '+' + Number(state.nextIncrement || 0);
             const leadEl = document.getElementById('leading-team');
             if (winTeam) {
-                leadEl.innerHTML = `<i class="fa-solid fa-crown" style="font-size:0.8em;"></i> Winner: ${escapeHtml(winTeam.name)}`;
+                leadEl.innerHTML = `<i class="fa-solid fa-gavel" style="font-size:0.8em;"></i> Leading: ${escapeHtml(winTeam.name)}`;
+                leadEl.classList.add('has-leader');
+            } else if (isLeaderPending) {
+                leadEl.innerHTML = `<i class="fa-solid fa-gavel" style="font-size:0.8em;"></i> Bidding In Progress...`;
                 leadEl.classList.add('has-leader');
             } else {
                 leadEl.textContent = 'Bidding Open';
@@ -896,7 +1263,10 @@
             }
             blsBid.textContent = bidAmt > 0 ? `₹${bidAmt.toLocaleString()}` : '0';
             if (winTeam) {
-                blsBidder.innerHTML = `<i class="fa-solid fa-crown" style="font-size:0.8em; margin-right:4px;"></i>${escapeHtml(winTeam.name)}`;
+                blsBidder.innerHTML = `<i class="fa-solid fa-gavel" style="font-size:0.8em; margin-right:4px;"></i>${escapeHtml(winTeam.name)}`;
+                blsBidder.classList.add('has-leader');
+            } else if (isLeaderPending) {
+                blsBidder.innerHTML = `<i class="fa-solid fa-gavel" style="font-size:0.8em; margin-right:4px;"></i>Bidding In Progress...`;
                 blsBidder.classList.add('has-leader');
             } else {
                 blsBidder.textContent = 'Bidding Open';
@@ -905,9 +1275,10 @@
 
             // Teams Grid
             const colsClass = teams.length <= 4 ? 'cols-2' : (teams.length <= 9 ? 'cols-3' : 'cols-4');
-            const tKey = `${colsClass}|${state.leadingTeamId}|${bidAmt > 0 ? 1 : 0}|` + teams.map(t => {
-                const sq = (Array.isArray(t.squad) ? t.squad : []).map(sp => `${sp.id}:${sp.name}:${sp.soldPrice}:${sp.isIcon ? 1 : 0}`).join(',');
-                return `${t.id}:${t.name}:${t.remBudget}:${t.squadCount}/${t.maxSquad}[${sq}]`;
+            const effectiveLeaderId = winTeam ? winTeam.id : '';
+            const tKey = `${colsClass}|${effectiveLeaderId}|${bidAmt > 0 ? 1 : 0}|` + teams.map(t => {
+                const sq = (Array.isArray(t.squad) ? t.squad : []).map(sp => `${sp.id}:${sp.name}:${sp.village || ''}:${sp.soldPrice}:${sp.isIcon ? 1 : 0}`).join(',');
+                return `${t.id}:${t.name}:${t.owner || ''}:${t.village || ''}:${t.remBudget}:${t.squadMode || 'fixed'}:${t.minRequired || t.maxSquad}:${t.maxCap ?? ''}:${t.minMet ? 1 : 0}:${t.squadCount}/${t.maxSquad}[${sq}]`;
             }).join(';');
             if (lastTeamsRenderKey !== tKey) {
                 lastTeamsRenderKey = tKey;
@@ -916,26 +1287,46 @@
                 grid.innerHTML = teams.map(t => {
                     const isLead = winTeam && winTeam.id === t.id;
                     const sq = Array.isArray(t.squad) ? t.squad : [];
+                    const nameCounts = {};
+                    sq.forEach(sp => {
+                        const k = String(sp.name || '').trim().toLowerCase();
+                        if (k) nameCounts[k] = (nameCounts[k] || 0) + 1;
+                    });
                     const rosterHtml = sq.length === 0
                         ? '<div class="roster-empty">No signings yet</div>'
-                        : sq.map(sp => `<div class="roster-row${sp.isIcon ? ' is-icon' : ''}">
-                            <span class="r-name" title="${escapeHtml(sp.name)}">${escapeHtml(sp.name)}</span>
-                            ${sp.isIcon ? '<span class="r-price icon-tag">&#9733; ICON</span>' : `<span class="r-price">&#8377;${Number(sp.soldPrice || 0).toLocaleString()}</span>`}
-                        </div>`).join('');
-                    return `<div class="team-box${isLead ? ' winning' : ''}">
+                        : sq.map(sp => {
+                            const normName = String(sp.name || '').trim().toLowerCase();
+                            const hasDupName = normName && nameCounts[normName] > 1;
+                            const displayName = (hasDupName && sp.village)
+                                ? `${sp.name} (${sp.village})`
+                                : (sp.name || '');
+                            const hoverTitle = `#${sp.id} ${sp.name || ''}${sp.village ? ' - ' + sp.village : ''}`;
+                            return `<div class="roster-row${sp.isIcon ? ' is-icon' : ''}">
+                                <span class="r-name" title="${escapeHtml(hoverTitle)}">${escapeHtml(displayName)}</span>
+                                ${sp.isIcon ? '<span class="r-price icon-tag">&#9733; ICON</span>' : `<span class="r-price">&#8377;${Number(sp.soldPrice || 0).toLocaleString()}</span>`}
+                            </div>`;
+                        }).join('');
+                    return `<div class="team-box${isLead ? ' winning' : ''}" role="button" tabindex="0" onclick="openTeamDetailModal(${Number(t.id)})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openTeamDetailModal(${Number(t.id)});}" title="Tap to view full ${escapeHtml(t.name)} squad &amp; village details">
                         <div class="team-head">
                             <div class="team-title-row">
-                                <span class="team-name" title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</span>
+                                <span class="team-name-wrap">
+                                    <span class="team-name">${escapeHtml(t.name)}</span>
+                                    <i class="fa-solid fa-circle-info team-info-hint" aria-hidden="true"></i>
+                                </span>
                                 ${isLead ? '<span class="leading-chip">LEADING</span>' : ''}
                             </div>
                             <div class="team-stats">
                                 <span class="team-rem">Rem: &#8377;${Number(t.remBudget || 0).toLocaleString()}</span>
-                                <span class="team-sq">${Number(t.squadCount || 0)}/${Number(t.maxSquad || 0)}</span>
+                                <span class="team-sq">${formatAudienceTeamSquad(t, true)}</span>
                             </div>
                         </div>
                         <div class="team-roster">${rosterHtml}</div>
                     </div>`;
                 }).join('');
+            }
+
+            if (selectedTeamModalId !== null) {
+                renderTeamDetailModalContent(selectedTeamModalId);
             }
 
             // Sold Splash
@@ -951,18 +1342,27 @@
 
         let sseHealthy = false;
         async function fetchStateOnce() {
-            if (!dbUrl || !roomCode) return;
+            if (!dbUrl || !roomCode || isStreamExpired) return;
             try {
                 const res = await fetch(`${dbUrl}/auctions/${encodeURIComponent(roomCode)}/state.json`);
                 if (res.ok) {
+                    const srvDate = res.headers && typeof res.headers.get === 'function' ? res.headers.get('date') : null;
+                    if (srvDate) {
+                        const srvMs = Date.parse(srvDate);
+                        if (!isNaN(srvMs)) serverOffsetMs = srvMs - Date.now();
+                    }
                     const data = await res.json();
-                    if (data) renderState(data);
+                    if (!data) {
+                        expireAndStopStream('BROADCAST OFFLINE', 'No active auction broadcast found for this room.');
+                        return;
+                    }
+                    renderState(data);
                 }
             } catch (e) {}
         }
 
         function startPollingFallback() {
-            if (pollTimer) return;
+            if (pollTimer || isStreamExpired) return;
             fetchStateOnce();
             pollTimer = setInterval(fetchStateOnce, 3000);
         }
@@ -974,32 +1374,91 @@
             }
         }
 
+        function startStreamWatchdogs() {
+            if (heartbeatWatchTimer) clearInterval(heartbeatWatchTimer);
+            heartbeatWatchTimer = setInterval(() => {
+                if (!currentState || isStreamExpired) return;
+                if (currentState.streamStatus === 'break') return;
+                if (isHeartbeatStale(currentState)) {
+                    expireAndStopStream('LIVE LINK EXPIRED', 'The auctioneer went offline for more than 90 seconds, so this live stream has stopped.');
+                }
+            }, 5000);
+        }
+
         function connectToFirebaseStream(url, room) {
             dbUrl = String(url || '').trim().replace(/\/+$/, '');
             roomCode = String(room || '').trim() || 'apl-2026';
             if (!dbUrl) {
                 document.getElementById('setup-fallback').style.display = 'block';
                 document.getElementById('main-grid').style.display = 'none';
+                document.getElementById('stream-expired-card').style.display = 'none';
                 setLiveBadge(false, 'SETUP NEEDED');
                 return;
             }
+            isStreamExpired = false;
+            lastSeenHeartbeatVal = 0;
+            lastHeartbeatLocalMs = 0;
+            lastCardRenderKey = '';
+            lastTeamsRenderKey = '';
             document.getElementById('setup-fallback').style.display = 'none';
+            document.getElementById('stream-expired-card').style.display = 'none';
             document.getElementById('main-grid').style.display = 'grid';
+            const modeSw = document.querySelector('.mode-switcher');
+            if (modeSw) modeSw.style.display = 'inline-flex';
             setLiveBadge(false, 'CONNECTING...');
 
             if (eventSource) { eventSource.close(); eventSource = null; }
             stopPollingFallback();
+            startStreamWatchdogs();
+
             if (typeof EventSource !== 'undefined') {
                 try {
                     eventSource = new EventSource(`${dbUrl}/auctions/${encodeURIComponent(roomCode)}/state.json`);
                     const handleRtdbEvent = (ev) => {
+                        if (isStreamExpired) return;
                         sseHealthy = true;
                         stopPollingFallback();
                         try {
                             const payload = JSON.parse(ev.data);
-                            if (payload && payload.path === '/' && payload.data) {
-                                renderState(payload.data);
-                            } else if (payload && payload.path && payload.path !== '/') {
+                            if (!payload) return;
+                            const isPatch = ev && ev.type === 'patch';
+
+                            if (payload.path === '/') {
+                                if (!payload.data) {
+                                    if (!isPatch) {
+                                        expireAndStopStream('BROADCAST OFFLINE', 'No active auction broadcast found for this room.');
+                                    }
+                                    return;
+                                }
+                                if (isPatch && typeof payload.data === 'object') {
+                                    const keys = Object.keys(payload.data);
+                                    if (keys.length === 1 && keys[0] === 'lastHeartbeatTs') {
+                                        if (currentState && currentState.streamStatus !== 'break') {
+                                            currentState.lastHeartbeatTs = payload.data.lastHeartbeatTs;
+                                            recordHeartbeatSeen(payload.data.lastHeartbeatTs);
+                                        }
+                                        return;
+                                    }
+                                    if (payload.data.live === false || payload.data.streamStatus === 'ended') {
+                                        expireAndStopStream('BROADCAST ENDED', 'The organizer ended the live broadcast. Refresh or tap Check Live Status if a new session starts.');
+                                        return;
+                                    }
+                                    if (currentState && typeof currentState === 'object') {
+                                        renderState(Object.assign({}, currentState, payload.data));
+                                    } else if ('teams' in payload.data || 'stats' in payload.data || 'currentPlayer' in payload.data) {
+                                        renderState(payload.data);
+                                    } else {
+                                        fetchStateOnce();
+                                    }
+                                } else {
+                                    renderState(payload.data);
+                                }
+                            } else if (payload.path === '/lastHeartbeatTs') {
+                                if (currentState && currentState.streamStatus !== 'break') {
+                                    currentState.lastHeartbeatTs = payload.data;
+                                    recordHeartbeatSeen(payload.data);
+                                }
+                            } else if (payload.path) {
                                 fetchStateOnce();
                             }
                         } catch (e) {}
@@ -1007,11 +1466,11 @@
                     eventSource.addEventListener('put', handleRtdbEvent);
                     eventSource.addEventListener('patch', handleRtdbEvent);
                     eventSource.onerror = () => {
+                        if (isStreamExpired) return;
                         sseHealthy = false;
                         setLiveBadge(false, 'POLLING...');
                         startPollingFallback();
                     };
-                    // Initial one-shot fetch in case SSE handshake takes a moment
                     fetchStateOnce();
                     return;
                 } catch (e) {}
@@ -1029,25 +1488,152 @@
             connectToFirebaseStream(url, room);
         }
 
-        // Smooth local timer update
-        setInterval(() => {
-            if (!currentState) return;
-            const el = document.getElementById('hdr-timer');
-            if (!el) return;
-            if (currentState.timerStatus === 'running' && currentState.timerAnchorTs) {
-                const extra = Math.max(0, Math.floor((Date.now() - currentState.timerAnchorTs) / 1000));
-                el.textContent = formatDuration(Number(currentState.timerAccumulatedSeconds || 0) + extra);
-            } else if (currentState.timerDisplay) {
-                el.textContent = currentState.timerDisplay;
-            }
-        }, 1000);
-
         (function bootstrap() {
             const params = new URLSearchParams(window.location.search || '');
             const qDb = params.get('db') || DEFAULT_CLOUD_CONFIG.databaseURL;
             const qRoom = params.get('room') || DEFAULT_CLOUD_CONFIG.roomCode;
+            if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && selectedTeamModalId !== null) {
+                        closeTeamDetailModal();
+                    }
+                });
+            }
             connectToFirebaseStream(qDb, qRoom);
         })();
+
+        function openTeamDetailModal(teamId) {
+            selectedTeamModalId = Number(teamId);
+            if (!renderTeamDetailModalContent(selectedTeamModalId)) {
+                selectedTeamModalId = null;
+                return;
+            }
+            const modal = document.getElementById('team-detail-modal');
+            if (modal) modal.style.display = 'flex';
+        }
+
+        function closeTeamDetailModal() {
+            selectedTeamModalId = null;
+            const modal = document.getElementById('team-detail-modal');
+            if (modal) modal.style.display = 'none';
+        }
+
+        function renderTeamDetailModalContent(teamId) {
+            const teams = (currentState && Array.isArray(currentState.teams)) ? currentState.teams : [];
+            const t = teams.find(item => Number(item.id) === Number(teamId));
+            if (!t) {
+                closeTeamDetailModal();
+                return false;
+            }
+
+            const titleEl = document.getElementById('tm-title');
+            const leadChip = document.getElementById('tm-leading-chip');
+            const subEl = document.getElementById('tm-sub');
+            const metricsEl = document.getElementById('tm-metrics');
+            const catsEl = document.getElementById('tm-cats');
+            const bodyEl = document.getElementById('tm-body');
+
+            const isLeading = currentState && !currentState.bidLeaderPending && Number(currentState.currentBidAmount || 0) > 0 && Number(currentState.leadingTeamId) === Number(t.id);
+            if (titleEl) titleEl.textContent = t.name || `Team ${t.id}`;
+            if (leadChip) leadChip.style.display = isLeading ? 'inline-block' : 'none';
+
+            const subParts = [];
+            if (t.owner) subParts.push(`Owner: ${t.owner}`);
+            if (t.village) subParts.push(`Village: ${t.village}`);
+            if (subEl) {
+                subEl.textContent = subParts.join(' • ');
+                subEl.style.display = subParts.length > 0 ? 'block' : 'none';
+            }
+
+            const rem = Number(t.remBudget || 0);
+            const hasBudget = typeof t.budget === 'number' && !isNaN(t.budget);
+            const budget = hasBudget ? t.budget : (typeof t.spent === 'number' ? rem + t.spent : null);
+            const spent = (typeof t.spent === 'number' && !isNaN(t.spent)) ? t.spent : (budget !== null ? Math.max(0, budget - rem) : null);
+            const sqCount = Number(t.squadCount || 0);
+            const maxSq = Number(t.maxSquad || 0);
+
+            if (metricsEl) {
+                metricsEl.innerHTML = `
+                    <div class="tm-stat-box">
+                        <div class="tm-stat-lbl">Remaining Purse</div>
+                        <div class="tm-stat-val" style="color:#4ade80;">&#8377;${rem.toLocaleString()}</div>
+                    </div>
+                    <div class="tm-stat-box">
+                        <div class="tm-stat-lbl">Total Spent</div>
+                        <div class="tm-stat-val" style="color:#facc15;">${spent !== null ? '&#8377;' + spent.toLocaleString() : '-'}</div>
+                    </div>
+                    <div class="tm-stat-box">
+                        <div class="tm-stat-lbl">Squad</div>
+                        <div class="tm-stat-val">${formatAudienceTeamSquad(t, false)}${t.isFull ? ' <span style="color:#f87171; font-size:12px;">(FULL)</span>' : ''}</div>
+                    </div>
+                    <div class="tm-stat-box">
+                        <div class="tm-stat-lbl">Total Budget</div>
+                        <div class="tm-stat-val">${budget !== null ? '&#8377;' + budget.toLocaleString() : '-'}</div>
+                    </div>
+                `;
+            }
+
+            const sq = Array.isArray(t.squad) ? t.squad : [];
+            if (catsEl) {
+                const catMap = {};
+                let iconCnt = 0;
+                sq.forEach(sp => {
+                    if (sp.isIcon) iconCnt++;
+                    const catLabel = (sp.cat || 'Player').trim();
+                    catMap[catLabel] = (catMap[catLabel] || 0) + 1;
+                });
+                const chips = [];
+                if (iconCnt > 0) chips.push(`<span class="tm-cat-chip" style="background:rgba(234,179,8,0.16); border-color:rgba(234,179,8,0.55); color:#fde047;">&#9733; Icons: ${iconCnt}</span>`);
+                Object.entries(catMap).forEach(([cat, cnt]) => {
+                    chips.push(`<span class="tm-cat-chip">${escapeHtml(cat)}: ${cnt}</span>`);
+                });
+                if (chips.length > 0) {
+                    catsEl.innerHTML = chips.join('');
+                    catsEl.style.display = 'flex';
+                } else {
+                    catsEl.innerHTML = '';
+                    catsEl.style.display = 'none';
+                }
+            }
+
+            if (bodyEl) {
+                if (sq.length === 0) {
+                    bodyEl.innerHTML = `<div class="roster-empty" style="padding:26px 10px; font-size:14px;">No players signed by ${escapeHtml(t.name || 'this team')} yet.</div>`;
+                } else {
+                    bodyEl.innerHTML = sq.map((sp, idx) => {
+                        const wkYes = String(sp.wk || '').trim().toLowerCase() === 'yes';
+                        const catBase = (sp.cat || 'Player').trim();
+                        const catTxt = wkYes && !/\(wk\)/i.test(catBase) ? `${catBase} (WK)` : catBase;
+                        const skillParts = [];
+                        if (sp.bat && sp.bat !== '-') skillParts.push(`Bat: ${sp.bat}`);
+                        if (sp.bowl && sp.bowl !== '-') skillParts.push(`Bowl: ${sp.bowl}`);
+                        const skillsHtml = skillParts.length > 0 ? `<span>&bull; ${escapeHtml(skillParts.join(' / '))}</span>` : '';
+                        const villageHtml = sp.village
+                            ? `<span class="tm-village-tag"><i class="fa-solid fa-location-dot" style="font-size:11px;"></i> ${escapeHtml(sp.village)}</span>`
+                            : `<span style="color:#64748b;">Village N/A</span>`;
+                        const priceEl = sp.isIcon
+                            ? `<span class="tm-player-price icon-tag">&#9733; ICON</span>`
+                            : `<span class="tm-player-price">&#8377;${Number(sp.soldPrice || 0).toLocaleString()}</span>`;
+
+                        return `<div class="tm-player-row${sp.isIcon ? ' is-icon' : ''}">
+                            <div class="tm-player-main">
+                                <div class="tm-player-top">
+                                    <span class="tm-reg-pill">#${escapeHtml(sp.id)}</span>
+                                    <span class="tm-player-name">${idx + 1}. ${escapeHtml(sp.name || '')}</span>
+                                </div>
+                                <div class="tm-player-meta">
+                                    ${villageHtml}
+                                    <span>&bull; ${escapeHtml(catTxt)}</span>
+                                    ${skillsHtml}
+                                </div>
+                            </div>
+                            ${priceEl}
+                        </div>`;
+                    }).join('');
+                }
+            }
+            return true;
+        }
     </script>
 </body>
 </html>
