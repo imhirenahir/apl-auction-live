@@ -210,12 +210,97 @@
             align-items: center;
             justify-content: center;
             overflow: hidden;
+            cursor: zoom-in;
+            -webkit-tap-highlight-color: transparent;
         }
         .card-photo-wrap img {
             width: 100%;
             height: 100%;
             max-height: 60vh;
             object-fit: contain;
+        }
+        .photo-zoom-hint {
+            position: absolute;
+            right: 10px;
+            bottom: 10px;
+            z-index: 4;
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(148, 163, 184, 0.45);
+            color: #e2e8f0;
+            width: 30px;
+            height: 30px;
+            border-radius: 7px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            pointer-events: none;
+            transition: border-color 0.15s ease, color 0.15s ease;
+        }
+        .card-photo-wrap:hover .photo-zoom-hint {
+            border-color: var(--accent-gold);
+            color: var(--accent-gold);
+        }
+        .photo-lightbox-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.92);
+            backdrop-filter: blur(5px);
+            z-index: 230;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            gap: 12px;
+        }
+        .photo-lightbox-close {
+            position: fixed;
+            top: 14px;
+            right: 14px;
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid #64748b;
+            color: #f8fafc;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            font-size: 22px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 232;
+        }
+        .photo-lightbox-close:hover {
+            background: rgba(239, 68, 68, 0.3);
+            border-color: #ef4444;
+        }
+        .photo-lightbox-stage {
+            flex: 1;
+            width: 100%;
+            min-height: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .photo-lightbox-stage img {
+            max-width: 94vw;
+            max-height: 82vh;
+            object-fit: contain;
+            border-radius: 10px;
+            box-shadow: 0 20px 55px rgba(0, 0, 0, 0.85);
+            background: #0f172a;
+        }
+        .photo-lightbox-caption {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 6px 14px;
+            font-size: 16px;
+            font-weight: 700;
+            color: #f8fafc;
+            text-align: center;
+            max-width: 92vw;
         }
         .reg-badge {
             position: absolute;
@@ -954,6 +1039,14 @@
         </div>
     </div>
 
+    <div class="photo-lightbox-overlay" id="player-photo-lightbox" onclick="if (event.target === this || event.target.classList.contains('photo-lightbox-stage')) closePlayerPhotoLightbox()">
+        <button type="button" class="photo-lightbox-close" onclick="closePlayerPhotoLightbox()" aria-label="Close Full Image">&times;</button>
+        <div class="photo-lightbox-stage">
+            <img id="lightbox-player-img" src="" alt="Full Player Photo" onerror="this.src='https://placehold.co/600x600?text=No+Image'">
+        </div>
+        <div class="photo-lightbox-caption" id="lightbox-player-caption"></div>
+    </div>
+
     <script>
         // Optional defaults if hosting without ?db= query parameter
         const DEFAULT_CLOUD_CONFIG = {
@@ -978,6 +1071,7 @@
         let lastCardRenderKey = '';
         let lastTeamsRenderKey = '';
         let selectedTeamModalId = null;
+        let isPhotoLightboxOpen = false;
 
         function escapeHtml(str) {
             return String(str || '')
@@ -1035,6 +1129,7 @@
             lastCardRenderKey = '';
             lastTeamsRenderKey = '';
             closeTeamDetailModal();
+            closePlayerPhotoLightbox();
             lastSeenHeartbeatVal = 0;
             lastHeartbeatLocalMs = 0;
 
@@ -1116,6 +1211,9 @@
                     if (imgEl && currentPhotoDataUrl) {
                         imgEl.src = currentPhotoDataUrl;
                     }
+                    if (isPhotoLightboxOpen) {
+                        syncPlayerPhotoLightbox();
+                    }
                 }
             } catch (e) {}
         }
@@ -1191,21 +1289,24 @@
             const panel = document.getElementById('player-panel');
             const p = state.currentPlayer;
             if (!p || !state.activeQueueLen) {
+                closePlayerPhotoLightbox();
                 const emptyKey = `EMPTY|${total}`;
                 if (lastCardRenderKey !== emptyKey) {
                     lastCardRenderKey = emptyKey;
                     panel.innerHTML = `<div class="empty-state"><i class="fa-solid fa-box-open" style="font-size:48px; color:var(--accent-gold);"></i><h2 style="margin:0;">${total === 0 ? 'WAITING FOR AUCTION START' : 'NO PLAYERS IN POOL'}</h2></div>`;
                 }
             } else {
+                if (isBreak) closePlayerPhotoLightbox();
                 const cardKey = `${p.id}|${p.name}|${p.village}|${p.cat}|${p.bat}|${p.bowl}|${p.wk}|${p.isIcon ? 1 : 0}|${state.queueIndex}|${state.activeQueueLen}`;
                 const photoSrc = currentPhotoDataUrl || 'https://placehold.co/600x600?text=Live+Player';
                 if (lastCardRenderKey !== cardKey) {
                     lastCardRenderKey = cardKey;
                     const wkTag = String(p.wk || '').trim().toLowerCase() === 'yes' && !/\(wk\)/i.test(p.cat || '') ? `${escapeHtml(p.cat || 'Player')} (WK)` : escapeHtml(p.cat || 'Player');
                     panel.innerHTML = `
-                        <div class="card-photo-wrap">
+                        <div class="card-photo-wrap" role="button" tabindex="0" onclick="openPlayerPhotoLightbox()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPlayerPhotoLightbox();}" title="Tap to view full player image">
                             <div class="reg-badge">REG NO #${p.id}</div>
                             <img id="spectator-player-img" src="${photoSrc}" style="transform: rotate(${Number(p.rotation || 0)}deg);" onerror="this.src='https://placehold.co/600x600?text=No+Image'">
+                            <span class="photo-zoom-hint" aria-hidden="true"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></span>
                         </div>
                         <div class="card-details">
                             <div class="player-hero">
@@ -1227,6 +1328,9 @@
                         if (currentPhotoDataUrl && imgEl.src !== currentPhotoDataUrl) imgEl.src = currentPhotoDataUrl;
                         imgEl.style.transform = `rotate(${Number(p.rotation || 0)}deg)`;
                     }
+                }
+                if (isPhotoLightboxOpen) {
+                    syncPlayerPhotoLightbox();
                 }
             }
 
@@ -1494,13 +1598,52 @@
             const qRoom = params.get('room') || DEFAULT_CLOUD_CONFIG.roomCode;
             if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
                 document.addEventListener('keydown', (e) => {
-                    if (e.key === 'Escape' && selectedTeamModalId !== null) {
-                        closeTeamDetailModal();
+                    if (e.key === 'Escape') {
+                        if (isPhotoLightboxOpen) {
+                            closePlayerPhotoLightbox();
+                            return;
+                        }
+                        if (selectedTeamModalId !== null) {
+                            closeTeamDetailModal();
+                        }
                     }
                 });
             }
             connectToFirebaseStream(qDb, qRoom);
         })();
+
+        function syncPlayerPhotoLightbox() {
+            const p = currentState && currentState.currentPlayer ? currentState.currentPlayer : null;
+            if (!p || !currentState.activeQueueLen || currentState.streamStatus === 'break') {
+                closePlayerPhotoLightbox();
+                return false;
+            }
+            const lbImg = document.getElementById('lightbox-player-img');
+            const capEl = document.getElementById('lightbox-player-caption');
+            const cardImg = document.getElementById('spectator-player-img');
+            const src = currentPhotoDataUrl || (cardImg && cardImg.src) || 'https://placehold.co/600x600?text=Live+Player';
+            if (lbImg) {
+                lbImg.src = src;
+                lbImg.style.transform = `rotate(${Number(p.rotation || 0)}deg)`;
+            }
+            if (capEl) {
+                capEl.innerHTML = `<span style="color:#fde047;">#${escapeHtml(p.id)}</span> &bull; ${escapeHtml(p.name || '')}${p.village ? ` <span style="color:#fde047;">- ${escapeHtml(p.village)}</span>` : ''}`;
+            }
+            return true;
+        }
+
+        function openPlayerPhotoLightbox() {
+            if (!syncPlayerPhotoLightbox()) return;
+            isPhotoLightboxOpen = true;
+            const box = document.getElementById('player-photo-lightbox');
+            if (box) box.style.display = 'flex';
+        }
+
+        function closePlayerPhotoLightbox() {
+            isPhotoLightboxOpen = false;
+            const box = document.getElementById('player-photo-lightbox');
+            if (box) box.style.display = 'none';
+        }
 
         function openTeamDetailModal(teamId) {
             selectedTeamModalId = Number(teamId);
