@@ -94,6 +94,20 @@
             background: #f59e0b;
             box-shadow: 0 0 8px #f59e0b;
         }
+        .viewer-stats-pill {
+            display: none;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            background: rgba(14, 165, 233, 0.14);
+            color: #bae6fd;
+            white-space: nowrap;
+        }
+        .viewer-stats-pill i { color: #38bdf8; font-size: 11px; }
         body.break-mode .main-grid {
             grid-template-columns: 1fr !important;
         }
@@ -915,6 +929,13 @@
                 padding: 3px 8px;
                 font-size: 11px;
             }
+            .viewer-stats-pill {
+                padding: 3px 8px;
+                font-size: 11px;
+            }
+            .viewer-stats-pill .vs-total-wrap {
+                display: none;
+            }
         }
     </style>
 </head>
@@ -922,6 +943,7 @@
     <header class="app-header">
         <div class="header-left">
             <span class="live-pill" id="live-pill"><span class="live-dot"></span> <span id="live-pill-text">CONNECTING...</span></span>
+            <span class="viewer-stats-pill" id="viewer-stats-pill" title="Live Spectators &amp; Total Unique Views"><i class="fa-solid fa-eye"></i> <span id="vs-live">0</span> watching<span class="vs-total-wrap"> &bull; <span id="vs-total">0</span> views</span></span>
             <div class="mode-switcher" title="Switch display view on this device">
                 <button type="button" class="mode-btn active" id="btn-mode-auto" onclick="setViewerMode('auto')">Auto</button>
                 <button type="button" class="mode-btn" id="btn-mode-arena" onclick="setViewerMode('arena')">Arena</button>
@@ -1055,6 +1077,7 @@
         };
 
         const HEARTBEAT_TIMEOUT_MS = 90000; // 90 seconds (clears background throttling safely)
+        const VIEWER_PING_INTERVAL_MS = 45000; // 45s presence ping per viewer
         let dbUrl = '';
         let roomCode = '';
         let viewerModePref = 'auto'; // 'auto' | 'arena' | 'board'
@@ -1064,6 +1087,9 @@
         let eventSource = null;
         let pollTimer = null;
         let heartbeatWatchTimer = null;
+        let viewerPingTimer = null;
+        let spectatorViewerId = '';
+        let hasRegisteredVisit = false;
         let lastSeenHeartbeatVal = 0;
         let lastHeartbeatLocalMs = 0;
         let serverOffsetMs = 0;
@@ -1117,8 +1143,96 @@
             return false;
         }
 
+        function getOrCreateSpectatorViewerId(room) {
+            const safeRoom = String(room || 'apl-2026').trim() || 'apl-2026';
+            const storeKey = 'apl_viewer_id_' + safeRoom;
+            try {
+                if (typeof sessionStorage !== 'undefined') {
+                    const existing = sessionStorage.getItem(storeKey);
+                    if (existing && /^[a-zA-Z0-9_-]{4,40}$/.test(existing)) return existing;
+                }
+            } catch (e) {}
+            const fresh = 'v_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+            try {
+                if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(storeKey, fresh);
+            } catch (e) {}
+            return fresh;
+        }
+
+        function updateSpectatorViewerStatsUI(stats) {
+            const pill = document.getElementById('viewer-stats-pill');
+            const liveEl = document.getElementById('vs-live');
+            const totalEl = document.getElementById('vs-total');
+            if (!pill) return;
+            if (!stats || typeof stats !== 'object' || stats.showOnSpectator === false || isStreamExpired) {
+                pill.style.display = 'none';
+                return;
+            }
+            if (liveEl) liveEl.textContent = Number(stats.live || 0).toLocaleString();
+            if (totalEl) totalEl.textContent = Number(stats.total || 0).toLocaleString();
+            pill.style.display = 'inline-flex';
+        }
+
+        async function registerSpectatorVisit() {
+            if (hasRegisteredVisit || !dbUrl || !roomCode || isStreamExpired) return;
+            hasRegisteredVisit = true;
+            const vid = spectatorViewerId || getOrCreateSpectatorViewerId(roomCode);
+            spectatorViewerId = vid;
+            try {
+                await fetch(`${dbUrl}/viewers/${encodeURIComponent(roomCode)}/visits/${encodeURIComponent(vid)}.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: '1'
+                });
+            } catch (e) {}
+        }
+
+        async function sendSpectatorPresencePing() {
+            if (!dbUrl || !roomCode || isStreamExpired) return;
+            const vid = spectatorViewerId || getOrCreateSpectatorViewerId(roomCode);
+            spectatorViewerId = vid;
+            try {
+                await fetch(`${dbUrl}/viewers/${encodeURIComponent(roomCode)}/active/${encodeURIComponent(vid)}.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ '.sv': 'timestamp' })
+                });
+            } catch (e) {}
+        }
+
+        function startSpectatorPresence() {
+            if (!dbUrl || !roomCode || isStreamExpired) return;
+            if (!spectatorViewerId) spectatorViewerId = getOrCreateSpectatorViewerId(roomCode);
+            if (!hasRegisteredVisit) registerSpectatorVisit();
+            if (!viewerPingTimer) {
+                sendSpectatorPresencePing();
+                viewerPingTimer = setInterval(() => {
+                    if (!isStreamExpired && currentState) {
+                        sendSpectatorPresencePing();
+                    }
+                }, VIEWER_PING_INTERVAL_MS);
+            }
+        }
+
+        function stopSpectatorPresence(sendDelete) {
+            if (viewerPingTimer) {
+                clearInterval(viewerPingTimer);
+                viewerPingTimer = null;
+            }
+            if (sendDelete && dbUrl && roomCode && spectatorViewerId && typeof fetch === 'function') {
+                try {
+                    fetch(`${dbUrl}/viewers/${encodeURIComponent(roomCode)}/active/${encodeURIComponent(spectatorViewerId)}.json`, {
+                        method: 'DELETE',
+                        keepalive: true
+                    }).catch(() => {});
+                } catch (e) {}
+            }
+        }
+
         function expireAndStopStream(titleText, descText) {
             isStreamExpired = true;
+            stopSpectatorPresence(true);
+            updateSpectatorViewerStatsUI(null);
             if (eventSource) { try { eventSource.close(); } catch (e) {} eventSource = null; }
             stopPollingFallback();
             if (heartbeatWatchTimer) { clearInterval(heartbeatWatchTimer); heartbeatWatchTimer = null; }
@@ -1241,6 +1355,8 @@
             if (modeSw) modeSw.style.display = 'inline-flex';
 
             currentState = state;
+            startSpectatorPresence();
+            updateSpectatorViewerStatsUI(state.viewerStats);
             const isBreak = state.streamStatus === 'break';
             document.body.classList.toggle('break-mode', isBreak);
 
@@ -1512,6 +1628,9 @@
             setLiveBadge(false, 'CONNECTING...');
 
             if (eventSource) { eventSource.close(); eventSource = null; }
+            stopSpectatorPresence(false);
+            updateSpectatorViewerStatsUI(null);
+            spectatorViewerId = getOrCreateSpectatorViewerId(roomCode);
             stopPollingFallback();
             startStreamWatchdogs();
 
@@ -1543,6 +1662,13 @@
                                         }
                                         return;
                                     }
+                                    if (keys.length === 1 && keys[0] === 'viewerStats') {
+                                        if (currentState) {
+                                            currentState.viewerStats = payload.data.viewerStats;
+                                            updateSpectatorViewerStatsUI(payload.data.viewerStats);
+                                        }
+                                        return;
+                                    }
                                     if (payload.data.live === false || payload.data.streamStatus === 'ended') {
                                         expireAndStopStream('BROADCAST NOT STARTED OR ENDED', 'The organizer not started or ended the live broadcast. Refresh or tap Check Live Status if a new session starts.');
                                         return;
@@ -1561,6 +1687,11 @@
                                 if (currentState && currentState.streamStatus !== 'break') {
                                     currentState.lastHeartbeatTs = payload.data;
                                     recordHeartbeatSeen(payload.data);
+                                }
+                            } else if (payload.path === '/viewerStats') {
+                                if (currentState) {
+                                    currentState.viewerStats = payload.data;
+                                    updateSpectatorViewerStatsUI(payload.data);
                                 }
                             } else if (payload.path) {
                                 fetchStateOnce();
@@ -1608,6 +1739,10 @@
                         }
                     }
                 });
+            }
+            if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+                window.addEventListener('pagehide', () => stopSpectatorPresence(true));
+                window.addEventListener('beforeunload', () => stopSpectatorPresence(true));
             }
             connectToFirebaseStream(qDb, qRoom);
         })();
