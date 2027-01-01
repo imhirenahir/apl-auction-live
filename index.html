@@ -1224,7 +1224,7 @@
                 return;
             }
             if (state.live === false || state.streamStatus === 'ended') {
-                expireAndStopStream('BROADCAST ENDED', 'The organizer ended the live broadcast. Refresh or tap Check Live Status if a new session starts.');
+                expireAndStopStream('BROADCAST NOT STARTED OR ENDED', 'The organizer not started or ended the live broadcast. Refresh or tap Check Live Status if a new session starts.');
                 return;
             }
             if (isHeartbeatStale(state)) {
@@ -1544,7 +1544,7 @@
                                         return;
                                     }
                                     if (payload.data.live === false || payload.data.streamStatus === 'ended') {
-                                        expireAndStopStream('BROADCAST ENDED', 'The organizer ended the live broadcast. Refresh or tap Check Live Status if a new session starts.');
+                                        expireAndStopStream('BROADCAST NOT STARTED OR ENDED', 'The organizer not started or ended the live broadcast. Refresh or tap Check Live Status if a new session starts.');
                                         return;
                                     }
                                     if (currentState && typeof currentState === 'object') {
