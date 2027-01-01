@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>APL Live Auction — Spectator Screen</title>
+    <title>Cricket Live Auction — Spectator Screen</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
@@ -932,7 +932,7 @@
             <div class="header-title">
                 <span class="tour-name" id="hdr-tour" style="display:none;"></span>
                 <span id="hdr-sep" style="display:none;"> &bull; </span>
-                <span class="org-name" id="hdr-org">APL LIVE AUCTION</span>
+                <span class="org-name" id="hdr-org">CRICKET LIVE AUCTION</span>
             </div>
         </div>
         <div class="header-right"></div>
@@ -1257,7 +1257,7 @@
             const hSep = document.getElementById('hdr-sep');
             const hOrg = document.getElementById('hdr-org');
             const tour = (state.tournamentName || '').trim();
-            const org = (state.organizerName || '').trim() || 'APL LIVE AUCTION';
+            const org = (state.organizerName || '').trim() || 'CRICKET LIVE AUCTION';
             if (hTour && hSep) {
                 if (tour) { hTour.textContent = tour; hTour.style.display = 'inline'; hSep.style.display = 'inline'; }
                 else { hTour.textContent = ''; hTour.style.display = 'none'; hSep.style.display = 'none'; }
